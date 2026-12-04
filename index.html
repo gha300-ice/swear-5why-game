@@ -338,7 +338,7 @@ function viewSolve(){
       <div class="solhead"><span class="soltag">나의 해결방안</span><span class="solsum">딱 한 가지 · 저금 ${won(S.sols.reduce((a,s)=>a+s.v,0))}</span></div>
       ${S.sols.length?`<ol>${S.sols.map((s,k)=>`<li><span class="solno">★</span><span class="soltx">${esc(s.t)}</span><em>+${won(s.v)}</em><button type="button" data-del="${k}" aria-label="지우고 다시 쓰기">지우고 다시 쓰기</button></li>`).join('')}</ol>`:'<p class="solempty">아직 비어 있어요. 아래에 가장 좋은 해결방안 한 가지를 쓰고 저금통에 넣으면 여기에 정리돼요!</p>'}
     </div>
-    ${full?'':`<label for="sol">나의 해결방안 쓰기 (한 가지만! 누가, 언제, 무엇을 할지 쓰면 보너스)</label>
+    ${full?'':`<label for="sol">나의 해결방안 쓰기 (위의 진짜 이유를 없애는 방법 한 가지! 누가, 언제, 무엇을 할지 쓰면 보너스)</label>
     <input type="text" id="sol" maxlength="100" placeholder="예: 화가 나면 물 한 잔 마시고 내 기분을 말로 하기">
     ${helpBlock(SOLS,'s')}`}
     <p class="msg" id="msg" role="status"></p>
@@ -462,6 +462,16 @@ function nonsense(v){
   return false;
 }
 function nonsenseMsg(sol){return sol?'무슨 뜻인지 알 수 없는 글이에요. 다시 해 보세요! 누가, 언제, 무엇을 할지 문장으로 써 봐요.':'무슨 뜻인지 알 수 없는 글이에요. 다시 해 보세요! "~해서", "~때문에"처럼 이유를 문장으로 써 봐요.'}
+let linkTry='';
+function linked(sol){
+  const root=S.answers[4]||'';
+  const stop=new Set(['해서','어서','아서','여서','라서','않아','없어','싶어','같아','있어','하는','하고','해요','생각','그래','때문','너무','정말','그냥','하기','한다','에서','으로','이라','해야']);
+  const grams=w=>{const g=[];for(const x of w.replace(/[^가-힣]+/g,' ').split(' '))for(let i=0;i+2<=x.length;i++)g.push(x.slice(i,i+2));return g};
+  const sg=new Set(grams(sol));
+  if(grams(root).some(g=>!stop.has(g)&&sg.has(g)))return true;
+  const C=[[/몰라|모르|배운|배워|방법/,/배우|배워|알려|알아|연습|공부|익히|가르|방법/],[/없어|없다|없는|않아|안 해|안해/,/만들|생기|마련|정하|정해|찾|연습|해 보/],[/화|짜증|감정|기분|속상|분노|스트레스/,/화|감정|기분|마음|속상|숨|세고|진정|말로|표현/],[/친구|어울|따라/,/친구|함께|같이|서로/],[/습관|버릇|자주|연습/,/습관|연습|매일|챌린지|날마다|하루/],[/약속|규칙|존중/,/약속|규칙|정하|정해|존중/],[/영상|게임|유튜브|들어서|보고/,/영상|게임|유튜브|줄이|안 보|보지|시청/],[/인정|무시|강해|센 척|세 보|멋/,/칭찬|인정|존중|자신감|멋|강한/],[/외롭|불안|들어 줄|속마음|털어/,/이야기|대화|상담|털어|들어|말하|선생님|부모/],[/상처/,/상처|미안|사과|배려|공감|기분/]];
+  return C.some(([r,s])=>r.test(root)&&s.test(sol));
+}
 function save(){try{localStorage.setItem('why5gem',JSON.stringify(S))}catch(e){}}
 
 function dig(){
@@ -491,6 +501,9 @@ function addSol(){
   if(v&&nonsense(v)){tries++;showHelpLine();msg(nonsenseMsg(true),true);chime([330,262]);return}
   if(v.length<4){tries++;showHelpLine();msg(help?'보기를 하나 눌러 보세요!':'해결방안을 조금 더 자세히 써 볼까요? 어렵다면 아래 버튼으로 보기를 열 수 있어요.');return}
   if(S.sols.some(s=>s.t===v)){msg('이미 넣은 해결방안이에요. 다른 방법도 생각해 봐요!');return}
+  const link=linked(v);
+  if(!link&&linkTry!==v){linkTry=v;msg(`진짜 이유는 "${S.answers[4]}"였어요. 이 해결방안이 그 이유를 어떻게 없애는지 연결해서 다시 써 볼까요? 예: "${S.answers[4]}" → 그래서 ○○하기. 그래도 이대로 넣고 싶으면 한 번 더 눌러요.`,true);chime([330,262]);return}
+  linkTry='';
   const picked=SOLS.includes(v);
   let val,why;
   if(picked){val=300;why=' (보기를 그대로 골라서 300원. 내 말로 쓰면 1,000원이에요!)'}
@@ -498,7 +511,7 @@ function addSol(){
   else{val=1000;why=' (내 말로 썼어요!)';if(v.length>=15){val+=500;why=' (내 말로 자세히 써서 +500원)'}}
   S.sols.push({t:v,v:val});S.money+=val;fresh.amt=val;
   resetHelp();render();
-  msg(won(val)+' 저금 완료!'+why);
+  msg((link?'진짜 이유와 딱 연결된 해결방안이에요! ':'')+won(val)+' 저금 완료!'+why);
   flyCoins(val);
 }
 function landCoins(val){
