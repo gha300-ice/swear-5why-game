@@ -302,8 +302,8 @@ function viewIntro(){
 }
 function viewWhy(){
   const i=S.answers.length;
-  const prev=i?`<div class="prev">앞에서 찾은 이유: <q>${esc(S.answers[i-1])}</q></div>`:'';
-  const q=i===0?'우리는 왜 자주 욕설을 할까?':'그건 왜 그럴까?';
+  const prev=i?`<div class="prev"><q>${esc(S.answers[i-1])}</q>라고 생각하는구나.</div>`:'';
+  const q=i===0?'우리는 왜 자주 욕설을 할까?':'그럼 그것은 왜 그럴까?';
   const chain=i>1?`<div class="chain">${S.answers.map((a,k)=>`<span>${k+1}. ${esc(a)}</span>`).join('')}</div>`:'';
   return `<span class="step">왜? ${i+1}단계 · ${GEMS[i].name} 캐기 (직접 쓰면 +200원 · 보기는 +100원)</span>
     ${prev}<h2>${q}</h2>${chain}
